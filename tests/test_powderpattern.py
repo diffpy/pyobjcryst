@@ -530,9 +530,14 @@ class TestPowderPatternDiffraction(
         list_pdiff.SetFhklObsSq(f2.tolist())
         self.assertTrue(np.allclose(list_pdiff.GetFhklObsSq(), f2))
 
-        # the calculated pattern follows the set intensities
+        # the calculated pattern follows the set intensities, also when it was
+        # calculated before
         self.assertTrue(
             np.allclose(new_pp.GetPowderPatternCalc(), pp.GetPowderPatternCalc())
+        )
+        new_pdiff.SetFhklObsSq(2.0 * f2)
+        self.assertTrue(
+            np.allclose(new_pp.GetPowderPatternCalc(), 2.0 * pp.GetPowderPatternCalc())
         )
 
         with self.assertRaises(ObjCrystException):
