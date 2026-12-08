@@ -505,6 +505,68 @@ class TestPowderPatternDiffraction(
         )
         self.assertAlmostEqual(pdiff.X2XCorrPhase(x), expected)
 
+    def _make_extraction_pattern(self):
+        pp = PowderPattern()
+        pp.SetWavelength(0.7)
+        x = np.deg2rad(np.linspace(5, 60, 2201))
+        pp.SetPowderPatternX(x)
+        pp.SetPowderPatternObs(np.ones_like(x))
+        pdiff = pp.AddPowderPatternDiffraction(makeCrystal(*makeScatterer()))
+        pdiff.SetReflectionProfilePar(
+            ReflectionProfileType.PROFILE_PSEUDO_VOIGT, 1e-5
+        )
+        pdiff.SetExtractionMode(extract=True, init=True)
+        return pp, pdiff
+
+    def test_SetFhklObsSq(self):
+        pp, pdiff = self._make_extraction_pattern()
+        pdiff.ExtractLeBail(1)
+        f2 = np.array(pdiff.GetFhklObsSq(), copy=True)
+
+        new_pp, new_pdiff = self._make_extraction_pattern()
+        new_pdiff.SetFhklObsSq(f2)
+        self.assertTrue(np.allclose(new_pdiff.GetFhklObsSq(), f2))
+        list_pp, list_pdiff = self._make_extraction_pattern()
+        list_pdiff.SetFhklObsSq(f2.tolist())
+        self.assertTrue(np.allclose(list_pdiff.GetFhklObsSq(), f2))
+
+        # the calculated pattern follows the set intensities
+        self.assertTrue(
+            np.allclose(new_pp.GetPowderPatternCalc(), pp.GetPowderPatternCalc())
+        )
+
+        with self.assertRaises(ObjCrystException):
+            new_pdiff.SetFhklObsSq(f2[:-1])
+        with self.assertRaises(ObjCrystException):
+            new_pdiff.SetFhklObsSq(-f2)
+
+    def test_pattern_from_reflection_profiles(self):
+        """In extraction mode, the calculated pattern of a phase is the sum of
+        |F|^2 * correction * multiplicity * profile over its reflections."""
+        pp, pdiff = self._make_extraction_pattern()
+        n_refl = pdiff.GetNbReflBelowMaxSinThetaOvLambda()
+        rng = np.random.default_rng(0)
+        f2 = rng.uniform(1.0, 100.0, n_refl)
+        pdiff.SetFhklObsSq(f2)
+        calc = np.array(pdiff.GetPowderPatternCalc(), copy=True)
+
+        intensity = (
+            f2
+            * pdiff.GetIntensityCorr()[:n_refl]
+            * pdiff.GetMultiplicity()[:n_refl]
+        )
+        rebuilt = np.zeros_like(calc)
+        n_profiles = 0
+        for i in range(n_refl):
+            first, profile = pdiff.GetReflProfile(i)
+            rebuilt[first : first + len(profile)] += intensity[i] * profile
+            n_profiles += len(profile) > 0
+        self.assertGreater(n_profiles, 5)
+        self.assertTrue(np.allclose(rebuilt, calc, rtol=1e-10, atol=1e-12 * calc.max()))
+
+        with self.assertRaises(ObjCrystException):
+            pdiff.GetReflProfile(pdiff.GetNbRefl())
+
 
 # End of class TestPowderPatternDiffraction
 

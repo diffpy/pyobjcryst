@@ -78,6 +78,16 @@ void wrap_scatteringdata(nb::module_& m)
         .def("GetFhklCalcReal",[](ScatteringData& s){ return crystvec_to_array(s.GetFhklCalcReal()); })
         .def("GetFhklCalcImag",[](ScatteringData& s){ return crystvec_to_array(s.GetFhklCalcImag()); })
         .def("GetFhklObsSq",   [](ScatteringData& s){ return crystvec_to_array(s.GetFhklObsSq()); })
+        .def("SetFhklObsSq",   [](ScatteringData& s, nb::object obs){
+                                   CrystVector_REAL vobs;
+                                   assignCrystVector(vobs, obs);
+                                   s.SetFhklObsSq(vobs); },
+             nb::arg("obs"))
+        .def("GetMultiplicity", [](ScatteringData& s){
+                                   const CrystVector_int& mult = s.GetMultiplicity();
+                                   CrystVector_REAL out(mult.numElements());
+                                   for (long i = 0; i < mult.numElements(); ++i) out(i) = mult(i);
+                                   return crystvec_to_array(out); })
         .def("GetRadiation",
              nb::overload_cast<>(&ScatteringData::GetRadiation, nb::const_),
              nb::rv_policy::reference_internal)
