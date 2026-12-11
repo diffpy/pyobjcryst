@@ -123,6 +123,28 @@ void wrap_powderpatterndiffraction(nb::module_& m)
              &PowderPatternDiffraction::GetNbReflBelowMaxSinThetaOvLambda)
         .def("GetFhklObsSq",
              [](PowderPatternDiffraction& d){ return crystvec_to_array(d.GetFhklObsSq()); })
+        .def("SetFhklObsSq",
+             [](PowderPatternDiffraction& d, nb::object obs){
+                 CrystVector_REAL vobs;
+                 assignCrystVector(vobs, obs);
+                 d.SetFhklObsSq(vobs); },
+             nb::arg("obs"),
+             "Set the extracted |F(hkl)|^2 of the reflections below the maximum "
+             "sin(theta)/lambda, e.g. for Le-Bail extraction mode.")
+        .def("GetIntensityCorr",
+             [](PowderPatternDiffraction& d){ return crystvec_to_array(d.GetIntensityCorr()); },
+             "Intensity correction of each reflection, so that "
+             "I(hkl) = |F(hkl)|^2 * correction * multiplicity. Only the reflections "
+             "below the maximum sin(theta)/lambda are valid.")
+        .def("GetReflProfile",
+             [](PowderPatternDiffraction& d, long i){
+                 long first = 0;
+                 const CrystVector_REAL& profile = d.GetReflProfile(i, first);
+                 return nb::make_tuple(first, crystvec_to_array(profile)); },
+             nb::arg("i"),
+             "Profile of reflection i for unit integrated intensity, as "
+             "(first, profile) on the points first, first+1, ... of the parent "
+             "powder pattern. Empty for a reflection outside the pattern.")
         .def("X2XCorrPhase", &PowderPatternDiffraction::X2XCorrPhase,
              "Apply the flat-detector displacement correction for this phase's offset.")
         .def("GetTextureMarchDollase", &GetTextureMarchDollase,
