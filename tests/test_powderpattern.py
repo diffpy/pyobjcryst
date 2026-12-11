@@ -533,11 +533,15 @@ class TestPowderPatternDiffraction(
         # the calculated pattern follows the set intensities, also when it was
         # calculated before
         self.assertTrue(
-            np.allclose(new_pp.GetPowderPatternCalc(), pp.GetPowderPatternCalc())
+            np.allclose(
+                new_pp.GetPowderPatternCalc(), pp.GetPowderPatternCalc()
+            )
         )
         new_pdiff.SetFhklObsSq(2.0 * f2)
         self.assertTrue(
-            np.allclose(new_pp.GetPowderPatternCalc(), 2.0 * pp.GetPowderPatternCalc())
+            np.allclose(
+                new_pp.GetPowderPatternCalc(), 2.0 * pp.GetPowderPatternCalc()
+            )
         )
 
         with self.assertRaises(ObjCrystException):
@@ -546,8 +550,9 @@ class TestPowderPatternDiffraction(
             new_pdiff.SetFhklObsSq(-f2)
 
     def test_pattern_from_reflection_profiles(self):
-        """In extraction mode, the calculated pattern of a phase is the sum of
-        |F|^2 * correction * multiplicity * profile over its reflections."""
+        """In extraction mode, the calculated pattern of a phase is the
+        sum of |F|^2 * correction * multiplicity * profile over its
+        reflections."""
         pp, pdiff = self._make_extraction_pattern()
         n_refl = pdiff.GetNbReflBelowMaxSinThetaOvLambda()
         rng = np.random.default_rng(0)
@@ -567,7 +572,9 @@ class TestPowderPatternDiffraction(
             rebuilt[first : first + len(profile)] += intensity[i] * profile
             n_profiles += len(profile) > 0
         self.assertGreater(n_profiles, 5)
-        self.assertTrue(np.allclose(rebuilt, calc, rtol=1e-10, atol=1e-12 * calc.max()))
+        self.assertTrue(
+            np.allclose(rebuilt, calc, rtol=1e-10, atol=1e-12 * calc.max())
+        )
 
         with self.assertRaises(ObjCrystException):
             pdiff.GetReflProfile(pdiff.GetNbRefl())
