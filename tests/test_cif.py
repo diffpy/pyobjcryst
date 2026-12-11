@@ -20,7 +20,8 @@ import unittest
 import pytest
 from numpy import pi
 
-from pyobjcryst.crystal import CreateCrystalFromCIF
+from pyobjcryst import ObjCrystException
+from pyobjcryst.crystal import CreateCrystalFromCIF, create_crystal_from_cif
 from pyobjcryst.diffractiondatasinglecrystal import (
     create_singlecrystaldata_from_cif,
 )
@@ -270,6 +271,21 @@ class TestCif(unittest.TestCase):
 
 
 # End of class TestCif
+
+
+def test_caught_exception_writes_no_file(tmp_path, monkeypatch):
+    """Check that a caught ObjCrystException leaves no file behind.
+
+    ObjCryst++ saves its environment to ObjCrystYYYY-MM-DD_hh-mm-ss.xml
+    in the working directory for every exception unless
+    ObjCrystException::verbose is off.
+    """
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "not_a_cif.txt").write_text("not a cif\n")
+    with pytest.raises(ObjCrystException):
+        create_crystal_from_cif("not_a_cif.txt")
+    actual_files = sorted(tmp_path.glob("ObjCryst*.xml"))
+    assert actual_files == []
 
 
 if __name__ == "__main__":
