@@ -77,6 +77,10 @@ NB_MODULE(_pyobjcryst, m)
             }
         }, exc_class
     );
+    // We want silent exceptions: a verbose ObjCrystException prints to
+    // stdout and saves ObjCrystYYYY-MM-DD_hh-mm-ss.xml to the working
+    // directory, even when Python catches it
+    ObjCryst::ObjCrystException::verbose = false;
 
     // General enums, version
     wrap_general(m);
