@@ -50,7 +50,7 @@ The pyobjcryst sources are hosted at https://github.com/diffpy/pyobjcryst.
 Citation
 --------
 
-If you use diffpy.srfit in a scientific publication, we would like you to cite this package as
+If you use ``pyobjcryst`` in a scientific publication, please cite the following papers.
 
 
    P. Juhás, C. L. Farrow, X. Yang, K. R. Knox and S. J. L. Billinge,
@@ -74,28 +74,16 @@ The second paper describes the c++ crystallographic objects in
 Installation
 ------------
 
-The latest release of ``pyobjcryst`` runs in python versions 3.12, 3.13, 3.14 and 3.15. You may
-specify an earlier release if you need it to run in an earlier version of Python.
+The latest release of ``pyobjcryst`` supports Python 3.12 through 3.15.
+For an older Python version, choose an earlier compatible release.
 
-The preferred method is to use `Miniconda Python
-<https://docs.conda.io/projects/miniconda/en/latest/miniconda-install.html>`_
-and install from the "conda-forge" channel of Conda packages.
+Install with Conda
+^^^^^^^^^^^^^^^^^^
 
-To permanently add "conda-forge" to the conda channels (recommended), run the following in a terminal. ::
+Create and activate an environment with ``pyobjcryst`` from conda-forge::
 
-        conda config --add channels conda-forge
-
-We want to install our packages in a suitable conda environment.
-The following creates and activates a new environment named ``pyobjcryst-env`` ::
-
-        conda create -n pyobjcryst-env pyobjcryst
+        conda create -n pyobjcryst-env -c conda-forge pyobjcryst
         conda activate pyobjcryst-env
-
-To confirm that the installation was successful, type ::
-
-        python -c "import pyobjcryst; print(pyobjcryst.__version__)"
-
-The output should print the latest version displayed on the badges above.
 
 pyobjcryst is also included in the ``diffpy.cmi`` collection of packages for
 structure analysis and so can be installed by ::
@@ -105,14 +93,38 @@ structure analysis and so can be installed by ::
 and following the instructions in the `diffpy.cmi documentation <https://www.diffpy.org/diffpy.cmi/>`_ to install packs containing pyobjcryst
 and its libraries.
 
-Optional graphical dependencies for jupyter notebooks
+Install with pip
+^^^^^^^^^^^^^^^^
+
+Run the following command in your Python environment to install from
+`PyPI <https://pypi.org/project/pyobjcryst/#files>`_::
+
+        python -m pip install pyobjcryst
+
+Pip installs NumPy and Packaging automatically. The prebuilt wheels can be
+installed without Conda or a compiler.
+Wheels are available for Linux x86-64 (glibc), macOS (Intel and Apple silicon)
+and Windows x86-64. If a compatible wheel is unavailable, pip can fall back
+to a source build, which requires the tools described under `Build from source`_.
+
+Verify the installation
+^^^^^^^^^^^^^^^^^^^^^^^
+
+Use the same Python environment to import the package and print the installed
+version::
+
+        python -c "import pyobjcryst; print(pyobjcryst.__version__)"
+
+Optional graphical dependencies for Jupyter notebooks
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-Some of the classes can produce graphical outputs, which can be
-displayed in a jupyter notebook:
+
+Install the optional graphical dependencies with pip::
+
+        python -m pip install ipywidgets matplotlib ipympl py3dmol
 
 * a Crystal structure can be displayed in 3D: this requires the
   ``py3dmol`` and ``ipywidgets`` modules. See the notebook
-  ``docs/examples/cystal_3d_widget.ipynb``
+  ``docs/examples/crystal_3d_widget.ipynb``
 * a PowderPattern can be displayed (and live-updated) if
   ``matplotlib`` and ``ipympl`` are installed. See the
   notebook ``docs/examples/structure-solution-powder-cimetidine.ipynb``
@@ -120,40 +132,25 @@ displayed in a jupyter notebook:
 Getting Started
 ---------------
 
-You may consult our `online documentation <https://diffpy.github.io/pyobjcryst>`_ for tutorials and API references.
+See the `tutorials and API reference <https://diffpy.github.io/pyobjcryst>`_.
 
-Alternative methods of installation
------------------------------------
+Build from source
+-----------------
 
-These approaches are not recommended but reproduced here for advanced users.
-You can use ``pip`` to download and install the latest release from
-`Python Package Index <https://pypi.python.org>`_. The PyPI wheels are
-self-contained (ObjCryst++, cctbx and newmat are built in), so no compiler
-or conda libraries are needed ::
+A source build requires a C++17 compiler and Python development headers.
+With build isolation enabled, pip installs the build dependencies, including
+nanobind and the Boost headers. The build backend installs CMake if needed.
+Clone with ``--recurse-submodules`` to check out the pinned ObjCryst++ sources::
 
-        pip install pyobjcryst
-
-The optional graphical dependencies can be installed with ::
-
-        pip install ipywidgets matplotlib ipympl py3dmol
-
-To build from source, a C++ compiler is required; CMake, nanobind and the
-Boost headers are fetched automatically by ``pip``. ObjCryst++ is included
-as a git submodule, so clone with ``--recursive`` (or run
-``git submodule update --init`` in an existing clone) ::
-
-        git clone --recursive https://github.com/diffpy/pyobjcryst.git
+        git clone --recurse-submodules https://github.com/diffpy/pyobjcryst.git
         cd pyobjcryst
-        pip install .
+        python -m pip install .
 
-Outside a conda environment, e.g. on Ubuntu Linux, the compiler and Boost
-headers can be installed using ::
+In an existing clone, run ``git submodule update --init --recursive`` before
+building. On Ubuntu, you can install the compiler and Python development headers
+with the following command if your Python environment needs them::
 
-        sudo apt-get install build-essential python3-dev python3-pip libboost-dev
-
-Boost headers can also be installed from conda-forge (``libboost-headers``),
-or their location given explicitly with
-``pip install . -Ccmake.define.BOOST_INCLUDE_DIR=<path>``.
+        sudo apt-get install build-essential python3-dev
 
 Testing your installation
 -------------------------
@@ -208,6 +205,19 @@ You can also contact Vincent Favre-Nicolin (favre@esrf.fr) if you are using pyob
 
 Acknowledgements
 ----------------
+
+The Python extension statically links ObjCryst++ and bundled C++ code from
+the following projects. When building a wheel, CMake copies the bundled
+license and copyright notices into ``pyobjcryst/licenses/`` inside the wheel.
+
+* The `Computational Crystallography Toolbox (cctbx) <https://github.com/cctbx/cctbx_project>`_
+  supplies crystallographic routines, including space-group symmetry and
+  scattering-factor calculations. See R. W. Grosse-Kunstleve et al.,
+  `The Computational Crystallography Toolbox: crystallographic algorithms in a
+  reusable software framework <https://doi.org/10.1107/S0021889801017824>`__,
+  *J. Appl. Cryst.* **35**, 126–136 (2002).
+* `NEWMAT11 <https://www.robertnz.net/nm11.htm>`_ is Robert B. Davies’s C++
+  matrix library.
 
 This package bundles the following IUCr data files for bona fide research use:
 
