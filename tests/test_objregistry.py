@@ -165,7 +165,8 @@ def test_index_out_of_range(crystal):
 
 
 def test_registry_object_keeps_crystal_alive(loadcifdata):
-    """The object can be used once the crystal is no longer referenced."""
+    """The object can be used once the crystal is no longer
+    referenced."""
     sp = loadcifdata("paracetamol.cif").GetScatteringPowerRegistry()[0]
     assert sp.GetName()
     assert sp.GetBiso() > 0
