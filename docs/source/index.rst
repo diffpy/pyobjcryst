@@ -27,7 +27,7 @@ global optimisation and least squares algorithms (see the
 
 For a complete list of contributors, see
 https://github.com/diffpy/pyobjcryst/graphs/contributors and
-https://github.com/diffpy/libobjcryst/graphs/contributors.
+https://github.com/vincefn/objcryst/graphs/contributors.
 
 .. _DANSE: https://www.its.caltech.edu/~matsci/btf/DANSE_web_page.html
 
@@ -35,8 +35,8 @@ https://github.com/diffpy/libobjcryst/graphs/contributors.
 Installation
 ============
 
-See the `README <https://github.com/diffpy/pyobjcryst#installation>`_
-file included with the distribution.
+The README describes `installation with Conda or pip <https://github.com/diffpy/pyobjcryst#installation>`_
+and how to `build from source <https://github.com/diffpy/pyobjcryst#build-from-source>`_.
 
 =================
 Usage & notebooks

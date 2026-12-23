@@ -2,7 +2,7 @@
 
 ## Repository overview
 
-`pyobjcryst` is a Python binding (via Boost.Python) of the ObjCryst++ C++
+`pyobjcryst` provides nanobind-based Python bindings for the ObjCryst++ C++
 library. It is built and maintained with
 [scikit-package](https://scikit-package.github.io/scikit-package/), which
 provides the release scripts, CI workflows, and changelog tooling used here.
@@ -12,22 +12,14 @@ utilities are in `src/pyobjcryst/`. Tests live in `tests/`.
 
 ## Dependency chain
 
-```
-vincefn/objcryst   ← real upstream (C++ library, GUI, Fox)
-      ↓
-diffpy/libobjcryst ← repackages ObjCryst++ as a shared library for conda/pip
-      ↓
-diffpy/pyobjcryst  ← Python bindings (this repo)
-```
+This repository builds ObjCryst++ from the `extern/objcryst` Git submodule
+and links it statically into the Python extension with cctbx and NEWMAT.
 
-**Any C++ feature or fix must flow through the full chain before it can land
-here:**
+For changes to the ObjCryst++ C++ library, follow these steps.
 
 1. Implement or fix it in [vincefn/objcryst](https://github.com/vincefn/objcryst).
-2. Pick it up in [diffpy/libobjcryst](https://github.com/diffpy/libobjcryst)
-   (libobjcryst is a convenience repackaging — updating the vendored sources
-   and cutting a release is usually all that is needed).
-3. Only then expose or rely on it in pyobjcryst.
+2. Update the `extern/objcryst` submodule to an upstream commit that includes
+   the change before exposing or relying on it in pyobjcryst.
 
 If a PR here is blocked on an upstream change, note the upstream issue/PR in
 the description and news item.
@@ -81,5 +73,3 @@ repository.
 - Do not bypass CI or skip the news-item requirement.
 - Do not merge PRs autonomously — always leave them open for human review.
 - Do not commit secrets, credentials, or large binary files.
-- Do not expose a new C++ feature in pyobjcryst before it is available in a
-  released version of diffpy/libobjcryst.
