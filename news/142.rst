@@ -1,0 +1,27 @@
+**Added:**
+
+* <news item>
+
+**Changed:**
+
+* Update ObjCryst++ to the current upstream version (vincefn/objcryst 1ad697b).
+
+**Deprecated:**
+
+* <news item>
+
+**Removed:**
+
+* <news item>
+
+**Fixed:**
+
+* Fix crash of the scale factor and R factors of ``DiffractionDataSingleCrystal`` before the intensities are calculated.
+* Use the symmetry operators of CIF files for non-standard space group settings, e.g. with a shifted origin.
+* Fix scale factors of ``PowderPattern`` with several phases and excluded regions.
+* Fix endless loop when loading XML files which are truncated or have an empty list of reflections or background points.
+* Fix memory overflows with grouped single crystal reflections.
+
+**Security:**
+
+* <news item>
