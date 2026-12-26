@@ -4,7 +4,6 @@
 
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/string.h>
-#include <nanobind/make_iterator.h>
 
 #undef B0
 #include <ObjCryst/RefinableObj/RefinableObj.h>
@@ -13,6 +12,9 @@
 #include <ObjCryst/ObjCryst/DiffractionDataSingleCrystal.h>
 #include <ObjCryst/ObjCryst/PowderPattern.h>
 #include <ObjCryst/ObjCryst/Scatterer.h>
+#include <ObjCryst/ObjCryst/ScatteringCorr.h>
+#include <ObjCryst/ObjCryst/ScatteringData.h>
+#include <ObjCryst/ObjCryst/ScatteringPower.h>
 #include <ObjCryst/ObjCryst/ZScatterer.h>
 
 #include "helpers_nb.hpp"
@@ -22,14 +24,68 @@ using namespace ObjCryst;
 
 namespace {
 
+// Wrap obj as the first matching type among Target, Others...
+// nanobind does not adjust the pointer when T is a virtual base, see
+// "Virtual Inheritance" in nanobind_migration_notes.md.
+template <class Target, class... Others, class T>
+nb::object _wrapAsFirstOf(T& obj, nb::handle parent)
+{
+    if (auto* p = dynamic_cast<Target*>(&obj))
+        return nb::cast(p, nb::rv_policy::reference_internal, parent);
+    if constexpr (sizeof...(Others) > 0)
+        return _wrapAsFirstOf<Others...>(obj, parent);
+    else
+        return nb::cast(&obj, nb::rv_policy::reference_internal, parent);
+}
+
 template <class T>
-nb::list _getObjSlice(ObjRegistry<T>& reg, nb::slice s)
+nb::object _wrapObj(T& obj, nb::handle parent)
+{
+    return nb::cast(&obj, nb::rv_policy::reference_internal, parent);
+}
+
+nb::object _wrapObj(ScatteringPower& obj, nb::handle parent)
+{
+    return _wrapAsFirstOf<ScatteringPowerAtom, GlobalScatteringPower>(obj, parent);
+}
+
+// Derived classes must be listed before their bases
+nb::object _wrapObj(RefinableObj& obj, nb::handle parent)
+{
+    return _wrapAsFirstOf<PowderPatternDiffraction, PowderPatternComponent,
+                          ScatteringData, Scatterer,
+                          ScatteringPowerAtom, GlobalScatteringPower,
+                          ScatteringPower, TextureMarchDollase>(obj, parent);
+}
+
+// OptimizationObj itself has no Python type
+nb::object _wrapObj(OptimizationObj& obj, nb::handle parent)
+{
+    return _wrapAsFirstOf<MonteCarloObj>(obj, parent);
+}
+
+template <class T>
+using RegistryArg = nb::pointer_and_handle<ObjRegistry<T>>;
+
+template <class T>
+nb::list _getObjList(RegistryArg<T> reg)
 {
     nb::list l;
-    for (auto it = reg.begin(); it != reg.end(); ++it)
-        l.append(nb::cast(*it, nb::rv_policy::reference));
+    for (T* obj : *reg.p) l.append(_wrapObj(*obj, reg.h));
+    return l;
+}
+
+template <class T>
+nb::list _getObjSlice(RegistryArg<T> reg, nb::slice s)
+{
     // Apply slice using Python
-    return nb::cast<nb::list>(nb::object(l).attr("__getitem__")(s));
+    return nb::cast<nb::list>(_getObjList<T>(reg).attr("__getitem__")(s));
+}
+
+template <class T>
+nb::object _getObjIdx(RegistryArg<T> reg, const unsigned int i)
+{
+    return _wrapObj(reg.p->GetObj(i), reg.h);
 }
 
 template <class T>
@@ -57,15 +113,15 @@ void wrapObjRegistry(nb::class_<ObjRegistry<T>>& c)
     .def("DeRegister",
          nb::overload_cast<const std::string&>(&ObjRegistry<T>::DeRegister))
     .def("DeRegisterAll", &ObjRegistry<T>::DeRegisterAll)
+    .def("GetObj", &_getObjIdx<T>)
     .def("GetObj",
-         nb::overload_cast<const unsigned int>(&ObjRegistry<T>::GetObj),
-         nb::rv_policy::reference_internal)
+         [](RegistryArg<T> r, const std::string& name) {
+             return _wrapObj(r.p->GetObj(name), r.h);
+         })
     .def("GetObj",
-         nb::overload_cast<const std::string&>(&ObjRegistry<T>::GetObj),
-         nb::rv_policy::reference_internal)
-    .def("GetObj",
-         nb::overload_cast<const std::string&, const std::string&>(&ObjRegistry<T>::GetObj),
-         nb::rv_policy::reference_internal)
+         [](RegistryArg<T> r, const std::string& name, const std::string& className) {
+             return _wrapObj(r.p->GetObj(name, className), r.h);
+         })
     .def("GetNb",   &ObjRegistry<T>::GetNb)
     .def("Print",   &ObjRegistry<T>::Print)
     .def("SetName", &ObjRegistry<T>::SetName)
@@ -81,15 +137,10 @@ void wrapObjRegistry(nb::class_<ObjRegistry<T>>& c)
          nb::rv_policy::reference_internal)
     .def("__str__", [](ObjRegistry<T>& r){ return obj_str(r); })
     .def("__len__", &ObjRegistry<T>::GetNb)
-    .def("__getitem__",
-         nb::overload_cast<const unsigned int>(&ObjRegistry<T>::GetObj),
-         nb::rv_policy::reference_internal)
+    .def("__getitem__", &_getObjIdx<T>)
     .def("__getitem__", &_getObjSlice<T>)
     .def("__iter__",
-         [](ObjRegistry<T>& r) {
-             return nb::make_iterator(nb::find(nb::type<ObjRegistry<T>>()), "iterator",
-                                      r.begin(), r.end());
-         }, nb::keep_alive<0, 1>())
+         [](RegistryArg<T> r) { return nb::iter(_getObjList<T>(r)); })
     .def("_getObjCastMonteCarlo", &_getObjCastMonteCarlo<T>,
          nb::rv_policy::reference_internal)
     ;
