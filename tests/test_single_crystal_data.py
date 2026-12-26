@@ -7,10 +7,31 @@ import unittest
 
 import numpy as np
 
+from pyobjcryst.atom import Atom
 from pyobjcryst.crystal import Crystal
 from pyobjcryst.diffractiondatasinglecrystal import (
     DiffractionDataSingleCrystal,
 )
+from pyobjcryst.scatteringpower import ScatteringPowerAtom
+
+
+def make_data():
+    """Data with a scale factor of 2, without calculated intensities."""
+    crystal = Crystal(5, 6, 7, "P1")
+    power = ScatteringPowerAtom("C", "C")
+    crystal.AddScatteringPower(power)
+    crystal.AddScatterer(Atom(0.1, 0.2, 0.3, "C1", power))
+    h, k, l = [x.ravel()[1:] for x in np.mgrid[0:3, 0:3, 0:3]]  # noqa: E741
+    one = np.ones(len(h))
+    reference = DiffractionDataSingleCrystal(crystal)
+    reference.SetWavelength(1.5)
+    reference.SetHklIobs(h, k, l, one, one)
+    iobs = 2 * reference.GetIcalc()
+    data = DiffractionDataSingleCrystal(crystal)
+    data.SetWavelength(1.5)
+    hkl = reference.GetH(), reference.GetK(), reference.GetL()
+    data.SetHklIobs(*hkl, iobs, one)
+    return data
 
 
 class test_single_crystal_data(unittest.TestCase):
@@ -19,6 +40,19 @@ class test_single_crystal_data(unittest.TestCase):
         """Test creating a DiffractionDataSingleCrystal object."""
         c = Crystal(3.52, 3.52, 3.52, "225")
         DiffractionDataSingleCrystal(c)
+
+    def test_scale_and_r_before_icalc(self):
+        """These crashed before the first calculation."""
+        for name in ("FitScaleFactorForRw", "FitScaleFactorForR"):
+            data = make_data()
+            getattr(data, name)()
+            self.assertLess(data.GetRw(), 1e-6)
+        for name in ("GetRw", "GetR"):
+            data = make_data()
+            value = getattr(data, name)()
+            self.assertGreater(value, 0.1)
+            data.GetIcalc()
+            self.assertAlmostEqual(value, getattr(data, name)())
 
     def test_create_set_hkliobs(self):
         """Test SetHklIobs, SetIobs and SetSigma."""
